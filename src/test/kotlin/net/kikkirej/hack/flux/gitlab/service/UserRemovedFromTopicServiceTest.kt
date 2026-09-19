@@ -15,7 +15,7 @@ class UserRemovedFromTopicServiceTest {
 
 	@Test
 	fun `skips entirely when gitlab username is missing`() {
-		service.handle(UserRemovedFromTopicDto("my-topic", null))
+		service.handle(UserRemovedFromTopicDto("my-topic", "My Topic", null))
 
 		verify(exactly = 0) { gitlabGroupService.findGroup(any()) }
 		verify(exactly = 0) { gitlabGroupService.removeMember(any(), any()) }
@@ -25,7 +25,7 @@ class UserRemovedFromTopicServiceTest {
 	fun `skips entirely when gitlab user does not exist`() {
 		every { gitlabGroupService.userExists("alice") } returns false
 
-		service.handle(UserRemovedFromTopicDto("my-topic", "alice"))
+		service.handle(UserRemovedFromTopicDto("my-topic", "My Topic", "alice"))
 
 		verify(exactly = 0) { gitlabGroupService.findGroup(any()) }
 		verify(exactly = 0) { gitlabGroupService.removeMember(any(), any()) }
@@ -36,20 +36,23 @@ class UserRemovedFromTopicServiceTest {
 		every { gitlabGroupService.userExists("alice") } returns true
 		every { gitlabGroupService.findGroup("my-topic") } returns null
 
-		service.handle(UserRemovedFromTopicDto("my-topic", "alice"))
+		service.handle(UserRemovedFromTopicDto("my-topic", "My Topic", "alice"))
 
+		verify(exactly = 0) { gitlabGroupService.renameGroup(any(), any()) }
 		verify(exactly = 0) { gitlabGroupService.removeMember(any(), any()) }
 	}
 
 	@Test
-	fun `removes the member from the existing group`() {
+	fun `syncs the group name and removes the member from the existing group`() {
 		val group = Group().withId(1L)
 		every { gitlabGroupService.userExists("alice") } returns true
 		every { gitlabGroupService.findGroup("my-topic") } returns group
+		every { gitlabGroupService.renameGroup(group, "My Topic") } returns Unit
 		every { gitlabGroupService.removeMember(group, "alice") } returns Unit
 
-		service.handle(UserRemovedFromTopicDto("my-topic", "alice"))
+		service.handle(UserRemovedFromTopicDto("my-topic", "My Topic", "alice"))
 
+		verify { gitlabGroupService.renameGroup(group, "My Topic") }
 		verify { gitlabGroupService.removeMember(group, "alice") }
 	}
 }

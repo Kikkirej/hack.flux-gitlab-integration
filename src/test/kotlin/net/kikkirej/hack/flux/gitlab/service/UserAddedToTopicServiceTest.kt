@@ -34,20 +34,22 @@ class UserAddedToTopicServiceTest {
 	}
 
 	@Test
-	fun `adds owner to the existing group without creating it`() {
+	fun `syncs the name of the existing group and adds owner without creating it`() {
 		val group = Group().withId(1L)
 		every { gitlabGroupService.userExists("alice") } returns true
 		every { gitlabGroupService.findGroup("my-topic") } returns group
+		every { gitlabGroupService.renameGroup(group, "My Topic") } returns Unit
 		every { gitlabGroupService.addOwner(group, "alice") } returns Unit
 
 		service.handle(UserAddedToTopicDto("my-topic", "My Topic", "alice"))
 
 		verify(exactly = 0) { gitlabGroupService.createGroup(any(), any()) }
+		verify { gitlabGroupService.renameGroup(group, "My Topic") }
 		verify { gitlabGroupService.addOwner(group, "alice") }
 	}
 
 	@Test
-	fun `creates the group when missing and then adds owner`() {
+	fun `creates the group when missing and then adds owner without renaming it again`() {
 		val group = Group().withId(1L)
 		every { gitlabGroupService.userExists("alice") } returns true
 		every { gitlabGroupService.findGroup("my-topic") } returns null
@@ -57,6 +59,7 @@ class UserAddedToTopicServiceTest {
 		service.handle(UserAddedToTopicDto("my-topic", "My Topic", "alice"))
 
 		verify { gitlabGroupService.createGroup("my-topic", "My Topic") }
+		verify(exactly = 0) { gitlabGroupService.renameGroup(any(), any()) }
 		verify { gitlabGroupService.addOwner(group, "alice") }
 	}
 }

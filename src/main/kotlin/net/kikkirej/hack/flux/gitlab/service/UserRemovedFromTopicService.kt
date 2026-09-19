@@ -30,6 +30,7 @@ class UserRemovedFromTopicService(
 			return
 		}
 
+		gitlabGroupService.renameGroup(group, dto.topicDisplayName)
 		gitlabGroupService.removeMember(group, gitlabUsername)
 		logger.info("removed {} from {}", gitlabUsername, dto.technicalId)
 	}

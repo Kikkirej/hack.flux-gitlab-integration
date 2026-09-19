@@ -2,33 +2,35 @@
 
 Commands to publish the event payloads documented in the [README](../README.md#event-examples) to the local Kafka broker started by `docker compose up`, so the flows described there can be triggered without writing a producer.
 
-Topic name matches `hackflux.kafka.topic` (`hackflux-events` is used below — adjust if you configured a different topic).
+Topic name matches `hackathon.kafka.topic` (`hackathon-events` is used below — adjust if you configured a different topic).
 
-## User added to topic
+## Participant joined topic
 
-Corresponds to [User added to hackathon topic](../README.md#user-added-to-hackathon-topic-user-added). JSON below is corrected to be valid (the README snippet is missing a colon after `hckflx_user`).
+Corresponds to [Participant joined topic](../README.md#participant-joined-topic-participant_joined_topic).
 
 ```
-echo '{"hckflx_eventtype":"user_added","hckflx_topic":{"uuid":"d0306161-e912-43e7-883f-6dbbaada8fb8","friendly_name":"Pizza"},"hckflx_user":{"uuid":"not relevant","oidcref":"pizza@example.com","friendly_name":"test","custom_fields":{"gitlab_user":"user1"}}}' \
+echo '{"eventType":"PARTICIPANT_JOINED_TOPIC","topic":{"id":"d0306161-e912-43e7-883f-6dbbaada8fb8","name":"Pizza"},"user":{"email":"pizza@example.com"},"customFields":[{"definition":{"label":"gitlab_user"},"freeTextValue":"user1"}]}' \
   | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
-    --bootstrap-server localhost:9092 --topic hackflux-events
+    --bootstrap-server localhost:9092 --topic hackathon-events
 ```
 
-## User removed from topic
+## Participant left topic
 
-Corresponds to [User removed from the Hackathon Topic](../README.md#user-removed-from-the-hackathon-topic-user-removed-topic).
+Corresponds to [Participant left topic](../README.md#participant-left-topic-participant_left_topic).
 
 ```
-echo '{"hckflx_eventtype":"user_removed","hckflx_topic":{"uuid":"d0306161-e912-43e7-883f-6dbbaada8fb8","friendly_name":"Pizza"},"hckflx_user":{"uuid":"not relevant","oidcref":"pizza@example.com","friendly_name":"test","custom_fields":{"gitlab_user":"user2","department":"cat sitting"}}}' \
+echo '{"eventType":"PARTICIPANT_LEFT_TOPIC","topic":{"id":"d0306161-e912-43e7-883f-6dbbaada8fb8","name":"Pizza"},"user":{"email":"pizza@example.com"},"customFields":[{"definition":{"label":"gitlab_user"},"freeTextValue":"user2"},{"definition":{"label":"department"},"freeTextValue":"cat sitting"}]}' \
   | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
-    --bootstrap-server localhost:9092 --topic hackflux-events
+    --bootstrap-server localhost:9092 --topic hackathon-events
 ```
 
-`topic-renamed` is called out in the README as out of scope for this version, so no example is included for it.
+## Custom-field-based username resolution
+
+To test `hackathon.gitlab-username-from-email: false`, run the app with that setting and re-publish either payload above — the GitLab username will be resolved from the `gitlab_user` custom field (`user1`/`user2`) instead of the `email` local part.
 
 ## Verify messages landed on the topic
 
 ```
 docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 --topic hackflux-events --from-beginning
+  --bootstrap-server localhost:9092 --topic hackathon-events --from-beginning
 ```

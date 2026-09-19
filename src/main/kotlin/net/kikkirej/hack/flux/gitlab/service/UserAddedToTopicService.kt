@@ -25,6 +25,7 @@ class UserAddedToTopicService(
 		}
 
 		val group = gitlabGroupService.findGroup(dto.technicalId)
+			?.also { gitlabGroupService.renameGroup(it, dto.topicDisplayName) }
 			?: gitlabGroupService.createGroup(dto.technicalId, dto.topicDisplayName)
 				.also { logger.info("created group for topic {}", dto.technicalId) }
 
